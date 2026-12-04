@@ -1,0 +1,22 @@
+[package]
+name = "nf3"
+version = "0.1.0"
+edition = "2021"
+description = "A small bitboard chess engine that runs natively (UCI) and in the browser (WebAssembly)."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "nf3"
+path = "src/bin/uci.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.test]
+opt-level = 3
