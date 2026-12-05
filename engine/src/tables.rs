@@ -74,10 +74,8 @@ fn build() -> Tables {
         }
     }
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
-    for p in 0..12 {
-        for sq in 0..64 {
-            t.z_piece[p][sq] = rng.next();
-        }
+    for k in t.z_piece.iter_mut().flatten() {
+        *k = rng.next();
     }
     for k in t.z_castle.iter_mut() {
         *k = rng.next();
