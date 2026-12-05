@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nf3",
+  "compatibility_date": "2026-11-20",
+  // A static app: no Worker script, just the built files. The engine runs in
+  // the visitor's browser as WebAssembly.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    {
+      // Workers Custom Domain: Cloudflare creates the DNS record and certificate
+      "pattern": "chess.rohankhatua.dev",
+      "custom_domain": true
+    }
+  ],
+  "workers_dev": false
+}

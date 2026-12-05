@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Built by `bun run engine` from ../engine
+src/engine/nf3.wasm
+.wrangler

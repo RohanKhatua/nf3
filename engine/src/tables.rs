@@ -54,8 +54,14 @@ fn build() -> Tables {
         z_side: 0,
     };
     for sq in 0..64 {
-        t.knight[sq] = leaper(sq, &[(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]);
-        t.king[sq] = leaper(sq, &[(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]);
+        t.knight[sq] = leaper(
+            sq,
+            &[(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)],
+        );
+        t.king[sq] = leaper(
+            sq,
+            &[(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)],
+        );
         t.pawn[0][sq] = leaper(sq, &[(-1, 1), (1, 1)]);
         t.pawn[1][sq] = leaper(sq, &[(-1, -1), (1, -1)]);
         for (d, (df, dr)) in DIRS.iter().enumerate() {
@@ -68,10 +74,8 @@ fn build() -> Tables {
         }
     }
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
-    for p in 0..12 {
-        for sq in 0..64 {
-            t.z_piece[p][sq] = rng.next();
-        }
+    for k in t.z_piece.iter_mut().flatten() {
+        *k = rng.next();
     }
     for k in t.z_castle.iter_mut() {
         *k = rng.next();
@@ -98,7 +102,11 @@ fn ray(occ: u64, sq: usize, dir: usize) -> u64 {
     if blockers == 0 {
         return ray;
     }
-    let first = if dir < 4 { blockers.trailing_zeros() } else { 63 - blockers.leading_zeros() };
+    let first = if dir < 4 {
+        blockers.trailing_zeros()
+    } else {
+        63 - blockers.leading_zeros()
+    };
     ray ^ rays[first as usize]
 }
 
