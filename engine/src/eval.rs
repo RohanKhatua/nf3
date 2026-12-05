@@ -147,7 +147,10 @@ struct Pst {
 fn pst() -> &'static Pst {
     static PST: std::sync::OnceLock<Pst> = std::sync::OnceLock::new();
     PST.get_or_init(|| {
-        let mut p = Pst { mg: [[0; 64]; 12], eg: [[0; 64]; 12] };
+        let mut p = Pst {
+            mg: [[0; 64]; 12],
+            eg: [[0; 64]; 12],
+        };
         for kind in 0..6 {
             for sq in 0..64 {
                 // White reads the table mirrored (a8-first), Black reads it as is

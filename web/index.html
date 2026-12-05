@@ -2,12 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>nf3 · a chess engine in Rust, in your browser</title>
+    <meta name="description" content="Play a bitboard chess engine written in Rust and compiled to WebAssembly. Watch it think, and verify its move generator in your browser." />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:title" content="nf3" />
+    <meta property="og:description" content="A chess engine in Rust, playing in your browser." />
+    <meta property="og:url" content="https://chess.rohankhatua.dev" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Mona+Sans:wdth,wght@100..125,400..800&display=swap"
+    />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>nf3 runs a chess engine in your browser, so it needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

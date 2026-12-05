@@ -40,7 +40,7 @@ thread_local! {
 fn input(len: usize) -> String {
     let len = len.min(INPUT_SIZE);
     // SAFETY: single-threaded; the host writes the buffer between calls only.
-    let bytes = unsafe { &(*(&raw const INPUT))[..len] };
+    let bytes = unsafe { std::slice::from_raw_parts((&raw const INPUT).cast::<u8>(), len) };
     String::from_utf8_lossy(bytes).into_owned()
 }
 
@@ -85,7 +85,13 @@ fn info_json(info: &Info, b: &mut Board) -> String {
             let _ = write!(out, "{{\"cp\":{}}}", info.score);
         }
     }
-    let _ = write!(out, ",\"nodes\":{},\"nps\":{},\"time\":{:.0},\"pv\":", info.nodes, info.nps(), info.time_ms);
+    let _ = write!(
+        out,
+        ",\"nodes\":{},\"nps\":{},\"time\":{:.0},\"pv\":",
+        info.nodes,
+        info.nps(),
+        info.time_ms
+    );
     let uci: Vec<String> = info.pv.iter().map(|&m| move_to_uci(m)).collect();
     json_str_array(&mut out, uci.iter().map(String::as_str));
     out.push_str(",\"san\":");

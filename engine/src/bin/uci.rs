@@ -51,10 +51,17 @@ fn parse_position(args: &[&str]) -> Option<Board> {
 /// Time to spend on this move from the `go` arguments.
 fn limits(args: &[&str], side: usize) -> Limits {
     let get = |name: &str| -> Option<f64> {
-        args.iter().position(|&a| a == name).and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok())
+        args.iter()
+            .position(|&a| a == name)
+            .and_then(|i| args.get(i + 1))
+            .and_then(|v| v.parse().ok())
     };
     let depth = get("depth").map_or(64, |d| d as i32);
-    let (time, inc) = if side == WHITE { (get("wtime"), get("winc")) } else { (get("btime"), get("binc")) };
+    let (time, inc) = if side == WHITE {
+        (get("wtime"), get("winc"))
+    } else {
+        (get("btime"), get("binc"))
+    };
     let time_ms = if args.contains(&"infinite") {
         None
     } else if let Some(mt) = get("movetime") {
@@ -146,7 +153,11 @@ fn main() {
                 let t = Instant::now();
                 let nodes = board.perft(depth);
                 let secs = t.elapsed().as_secs_f64();
-                println!("perft {depth}: {nodes} nodes in {:.0} ms ({:.1} Mnps)", secs * 1000.0, nodes as f64 / secs / 1e6);
+                println!(
+                    "perft {depth}: {nodes} nodes in {:.0} ms ({:.1} Mnps)",
+                    secs * 1000.0,
+                    nodes as f64 / secs / 1e6
+                );
             }
             _ => println!("info string unknown command: {cmd}"),
         }

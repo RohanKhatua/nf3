@@ -35,7 +35,10 @@ pub struct Limits {
 
 impl Default for Limits {
     fn default() -> Self {
-        Limits { time_ms: None, depth: 64 }
+        Limits {
+            time_ms: None,
+            depth: 64,
+        }
     }
 }
 
@@ -162,7 +165,7 @@ impl Searcher {
                 }
             }
             if let Some(n) = info.mate_in() {
-                if depth >= 2 * n.abs() + 1 {
+                if depth > 2 * n.abs() {
                     break;
                 }
             }
@@ -188,16 +191,23 @@ impl Searcher {
     }
 
     fn score_order(&self, b: &Board, list: &MoveList, scores: &mut [i32; 256], tt_move: u16, ply: usize) {
-        for i in 0..list.len {
-            let m = list.moves[i];
-            scores[i] = if m == tt_move {
+        for (score, &m) in scores.iter_mut().zip(list.as_slice()) {
+            *score = if m == tt_move {
                 1_000_000
             } else if mv::is_capture(m) {
-                let victim = if mv::flag(m) == mv::EP_CAPTURE { PAWN } else { b.mailbox[mv::to(m)] as usize % 6 };
+                let victim = if mv::flag(m) == mv::EP_CAPTURE {
+                    PAWN
+                } else {
+                    b.mailbox[mv::to(m)] as usize % 6
+                };
                 let attacker = b.mailbox[mv::from(m)] as usize % 6;
                 100_000 + piece_value(victim) * 10 - attacker as i32 + if mv::is_promo(m) { 5_000 } else { 0 }
             } else if mv::is_promo(m) {
-                if mv::promo_kind(m) == 4 { 90_000 } else { -10_000 }
+                if mv::promo_kind(m) == 4 {
+                    90_000
+                } else {
+                    -10_000
+                }
             } else if m == self.killers[ply][0] {
                 80_000
             } else if m == self.killers[ply][1] {
@@ -230,7 +240,15 @@ impl Searcher {
         self.pv_len[ply] = child_len;
     }
 
-    fn negamax(&mut self, b: &mut Board, mut depth: i32, mut alpha: i32, mut beta: i32, ply: usize, can_null: bool) -> i32 {
+    fn negamax(
+        &mut self,
+        b: &mut Board,
+        mut depth: i32,
+        mut alpha: i32,
+        mut beta: i32,
+        ply: usize,
+        can_null: bool,
+    ) -> i32 {
         self.pv_len[ply] = ply;
         let pv_node = beta - alpha > 1;
         if ply > 0 {

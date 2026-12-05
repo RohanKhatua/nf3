@@ -96,7 +96,10 @@ pub struct MoveList {
 
 impl MoveList {
     pub fn new() -> Self {
-        MoveList { moves: [0; 256], len: 0 }
+        MoveList {
+            moves: [0; 256],
+            len: 0,
+        }
     }
     #[inline]
     fn push(&mut self, m: u16) {
@@ -254,7 +257,11 @@ impl Board {
             b.castling &= !8;
         }
         let ep = parts.next().unwrap_or("-");
-        b.ep = if ep == "-" { NO_SQ } else { parse_square(ep).ok_or("bad en passant square")? as u8 };
+        b.ep = if ep == "-" {
+            NO_SQ
+        } else {
+            parse_square(ep).ok_or("bad en passant square")? as u8
+        };
         b.halfmove = parts.next().and_then(|s| s.parse().ok()).unwrap_or(0);
         b.fullmove = parts.next().and_then(|s| s.parse().ok()).unwrap_or(1).max(1);
         if b.attacked(b.king_sq(b.side ^ 1), b.side) {
@@ -297,7 +304,11 @@ impl Board {
             }
         }
         s.push(' ');
-        s.push_str(&if self.ep == NO_SQ { "-".to_string() } else { square_name(self.ep as usize) });
+        s.push_str(&if self.ep == NO_SQ {
+            "-".to_string()
+        } else {
+            square_name(self.ep as usize)
+        });
         s.push_str(&format!(" {} {}", self.halfmove, self.fullmove));
         s
     }
@@ -422,7 +433,11 @@ impl Board {
                     _ => t.king[from],
                 };
                 for to in bits(attacks & targets) {
-                    let flag = if enemy & (1u64 << to) != 0 { mv::CAPTURE } else { mv::QUIET };
+                    let flag = if enemy & (1u64 << to) != 0 {
+                        mv::CAPTURE
+                    } else {
+                        mv::QUIET
+                    };
                     list.push(mv::new(from, to, flag));
                 }
             }
@@ -433,16 +448,10 @@ impl Board {
         if !captures_only {
             let (k_bit, q_bit, base) = if us == WHITE { (1, 2, 0) } else { (4, 8, 56) };
             if self.castling & (k_bit | q_bit) != 0 && !self.attacked(base + 4, them) {
-                if self.castling & k_bit != 0
-                    && occ & (0b0110_0000u64 << base) == 0
-                    && !self.attacked(base + 5, them)
-                {
+                if self.castling & k_bit != 0 && occ & (0b0110_0000u64 << base) == 0 && !self.attacked(base + 5, them) {
                     list.push(mv::new(base + 4, base + 6, mv::KING_CASTLE));
                 }
-                if self.castling & q_bit != 0
-                    && occ & (0b0000_1110u64 << base) == 0
-                    && !self.attacked(base + 3, them)
-                {
+                if self.castling & q_bit != 0 && occ & (0b0000_1110u64 << base) == 0 && !self.attacked(base + 3, them) {
                     list.push(mv::new(base + 4, base + 2, mv::QUEEN_CASTLE));
                 }
             }
@@ -642,7 +651,10 @@ impl Board {
     pub fn repetitions(&self) -> usize {
         let n = self.history.len();
         let limit = (self.halfmove as usize).min(n);
-        (4..=limit).step_by(2).filter(|&i| self.history[n - i].hash == self.hash).count()
+        (4..=limit)
+            .step_by(2)
+            .filter(|&i| self.history[n - i].hash == self.hash)
+            .count()
     }
 
     pub fn insufficient_material(&self) -> bool {
@@ -668,7 +680,10 @@ impl Board {
     }
 
     pub fn has_non_pawn_material(&self, color: usize) -> bool {
-        (self.piece_bb(color, KNIGHT) | self.piece_bb(color, BISHOP) | self.piece_bb(color, ROOK) | self.piece_bb(color, QUEEN))
+        (self.piece_bb(color, KNIGHT)
+            | self.piece_bb(color, BISHOP)
+            | self.piece_bb(color, ROOK)
+            | self.piece_bb(color, QUEEN))
             != 0
     }
 
@@ -714,7 +729,11 @@ impl Board {
     /// repetition, the fifty-move rule, or insufficient material.
     pub fn status(&mut self) -> Status {
         if self.legal_moves().len == 0 {
-            return if self.in_check() { Status::Checkmate } else { Status::Stalemate };
+            return if self.in_check() {
+                Status::Checkmate
+            } else {
+                Status::Stalemate
+            };
         }
         if self.repetitions() >= 2 {
             Status::Repetition

@@ -6,7 +6,9 @@ use nf3::{Board, Limits, Searcher, Status, START_FEN};
 
 fn san(fen: &str, uci: &str) -> String {
     let mut b = Board::from_fen(fen).unwrap();
-    let m = b.parse_uci(uci).unwrap_or_else(|| panic!("{uci} is not legal in {fen}"));
+    let m = b
+        .parse_uci(uci)
+        .unwrap_or_else(|| panic!("{uci} is not legal in {fen}"));
     to_san(&mut b, m)
 }
 
@@ -35,13 +37,22 @@ fn fen_round_trips() {
 fn san_basics() {
     assert_eq!(san(START_FEN, "e2e4"), "e4");
     assert_eq!(san(START_FEN, "g1f3"), "Nf3");
-    assert_eq!(san("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "e4d5"), "exd5");
+    assert_eq!(
+        san("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", "e4d5"),
+        "exd5"
+    );
     assert_eq!(san("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "e1g1"), "O-O");
     assert_eq!(san("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1", "e8c8"), "O-O-O");
     assert_eq!(san("4k3/1P6/8/8/8/8/8/4K3 w - - 0 1", "b7b8q"), "b8=Q+");
     assert_eq!(san("4k3/1P6/8/8/8/8/8/4K3 w - - 0 1", "b7b8n"), "b8=N");
-    assert_eq!(san("rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2", "d8h4"), "Qh4#");
-    assert_eq!(san("rnbqkbnr/ppp2ppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3", "e5d6"), "exd6");
+    assert_eq!(
+        san("rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2", "d8h4"),
+        "Qh4#"
+    );
+    assert_eq!(
+        san("rnbqkbnr/ppp2ppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3", "e5d6"),
+        "exd6"
+    );
 }
 
 #[test]
@@ -68,11 +79,19 @@ fn game_end_rules() {
     let mut fifty = Board::from_fen("4k3/8/8/8/8/8/R7/4K3 w - - 100 80").unwrap();
     assert_eq!(fifty.status(), Status::FiftyMoves);
 
-    for fen in ["8/8/4k3/8/8/3K4/8/8 w - - 0 1", "8/8/4k3/8/8/3K4/8/6B1 w - - 0 1", "8/8/4k3/8/8/3K4/8/6N1 w - - 0 1", "5b2/8/4k3/8/8/3K4/8/6B1 w - - 0 1"] {
+    for fen in [
+        "8/8/4k3/8/8/3K4/8/8 w - - 0 1",
+        "8/8/4k3/8/8/3K4/8/6B1 w - - 0 1",
+        "8/8/4k3/8/8/3K4/8/6N1 w - - 0 1",
+        "5b2/8/4k3/8/8/3K4/8/6B1 w - - 0 1",
+    ] {
         assert_eq!(Board::from_fen(fen).unwrap().status(), Status::Insufficient, "{fen}");
     }
     // Bishops on opposite colours, or two knights' worth of pieces, can still mate.
-    assert_eq!(Board::from_fen("4b3/8/4k3/8/8/3K4/8/6B1 w - - 0 1").unwrap().status(), Status::Playing);
+    assert_eq!(
+        Board::from_fen("4b3/8/4k3/8/8/3K4/8/6B1 w - - 0 1").unwrap().status(),
+        Status::Playing
+    );
 
     let mut rep = Board::startpos();
     play(&mut rep, "g1f3 g8f6 f3g1 f6g8");
@@ -87,14 +106,19 @@ fn en_passant_only_recorded_when_capturable() {
     play(&mut b, "e2e4");
     assert_eq!(b.to_fen(), "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1");
     play(&mut b, "d7d5 e4e5 f7f5");
-    assert_eq!(b.to_fen(), "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3");
+    assert_eq!(
+        b.to_fen(),
+        "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3"
+    );
 }
 
 fn best(fen: &str, depth: i32) -> (String, String, Option<i32>) {
     let mut b = Board::from_fen(fen).unwrap();
     let mut s = Searcher::new(8);
     let mut mate = None;
-    let (m, _) = s.search(&mut b, &Limits { time_ms: None, depth }, |info, _| mate = info.mate_in());
+    let (m, _) = s.search(&mut b, &Limits { time_ms: None, depth }, |info, _| {
+        mate = info.mate_in()
+    });
     (move_to_uci(m), to_san(&mut b, m), mate)
 }
 
@@ -119,7 +143,14 @@ fn defends_against_mate() {
     // Black is mated in one by Qxf7# unless it covers f7; it must not walk into it.
     let mut b = Board::from_fen("r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3").unwrap();
     let mut s = Searcher::new(8);
-    let (m, score) = s.search(&mut b, &Limits { time_ms: None, depth: 5 }, |_, _| {});
+    let (m, score) = s.search(
+        &mut b,
+        &Limits {
+            time_ms: None,
+            depth: 5,
+        },
+        |_, _| {},
+    );
     assert!(score > -1000, "found a defence");
     assert!(b.make(m));
     assert!(b.parse_uci("h5f7").is_none_or(|q| {
@@ -141,7 +172,14 @@ fn respects_time_limit() {
     let mut b = Board::startpos();
     let mut s = Searcher::new(8);
     let t = std::time::Instant::now();
-    let (m, _) = s.search(&mut b, &Limits { time_ms: Some(200.0), depth: 64 }, |_, _| {});
+    let (m, _) = s.search(
+        &mut b,
+        &Limits {
+            time_ms: Some(200.0),
+            depth: 64,
+        },
+        |_, _| {},
+    );
     assert!(m != 0);
     assert!(t.elapsed().as_millis() < 600, "took {:?}", t.elapsed());
 }
