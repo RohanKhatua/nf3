@@ -5,6 +5,7 @@ import { START_FEN } from '../engine/bridge';
 import { Cancelled, type EngineClient } from '../engine/client';
 import {
   BroadcastError,
+  lichessLink,
   pgnGameId,
   pgnResult,
   roundInfo,
@@ -180,7 +181,7 @@ export function useBroadcast(source: BroadcastSource | null, client: EngineClien
         black: playerFrom(pgn.headers, 'Black', fromInfo?.black),
         variant: 'standard',
         event: [info?.tour ?? pgn.headers.Event, info?.round].filter(Boolean).join(', '),
-        url: pgn.headers.GameURL ?? info?.url,
+        url: lichessLink(pgn.headers.GameURL) ?? lichessLink(info?.url),
       },
       startFen,
       moves: converted?.moves ?? [],

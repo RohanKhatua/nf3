@@ -237,6 +237,17 @@ export function pgnResult(result: string): Result | null {
   }
 }
 
+/** `url` if it's an https link on lichess.org, else undefined: PGN headers are relayed data, not trusted links. */
+export function lichessLink(url: string | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.hostname === 'lichess.org' ? u.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Game ID of a broadcast game, from its GameURL header. */
 export function pgnGameId(headers: Record<string, string>): string | undefined {
   return /\/([A-Za-z0-9]{8})\/?$/.exec(headers.GameURL ?? '')?.[1];

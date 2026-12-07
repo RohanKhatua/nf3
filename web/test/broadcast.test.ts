@@ -111,6 +111,18 @@ describe('SAN to UCI', () => {
   });
 });
 
+describe('lichessLink', () => {
+  it('keeps only https links on lichess.org', () => {
+    const url = 'https://lichess.org/broadcast/x/game-11/bAU22Apj/JCsNRDzc';
+    expect(lichessLink(url)).toBe(url);
+    expect(lichessLink('javascript:alert(1)')).toBeUndefined();
+    expect(lichessLink('http://lichess.org/abc')).toBeUndefined();
+    expect(lichessLink('https://lichess.org.evil.com/abc')).toBeUndefined();
+    expect(lichessLink('not a url')).toBeUndefined();
+    expect(lichessLink(undefined)).toBeUndefined();
+  });
+});
+
 describe('sources', () => {
   it('reads broadcast links', () => {
     const url = 'https://lichess.org/broadcast/fide-world-chess-championship-2026/game-11/bAU22Apj';
