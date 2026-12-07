@@ -2,7 +2,15 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { Engine, normaliseSan, START_FEN } from '../src/engine/bridge.ts';
-import { featuredBroadcast, parsePgn, parseRoundRef, pgnGameId, pgnResult, splitPgn } from '../src/live/broadcast.ts';
+import {
+  featuredBroadcast,
+  lichessLink,
+  parsePgn,
+  parseRoundRef,
+  pgnGameId,
+  pgnResult,
+  splitPgn,
+} from '../src/live/broadcast.ts';
 import { sourceFromLink, sourceFromQuery, sourceQuery } from '../src/live/source.ts';
 
 // Recorded from /api/stream/broadcast/round/bAU22Apj.pgn during game 11 of the 2026 World Championship.
