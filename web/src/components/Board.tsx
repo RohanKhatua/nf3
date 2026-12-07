@@ -3,6 +3,13 @@ import type { Color } from '../engine/bridge';
 import { parseFen, SQUARES, type PieceCode } from '../lib/chess';
 import { PIECES, pieceName } from '../pieces';
 
+/** An engine suggestion drawn on the board; `rank` 0 is the best line. */
+export interface Arrow {
+  from: string;
+  to: string;
+  rank: number;
+}
+
 interface Props {
   fen: string;
   orientation: Color;
@@ -11,6 +18,7 @@ interface Props {
   lastMove?: string;
   check: boolean;
   onMove: (uci: string) => void;
+  arrows?: readonly Arrow[];
 }
 
 interface Drag {
@@ -24,7 +32,38 @@ interface Drag {
 
 const PROMOTIONS = ['q', 'n', 'r', 'b'] as const;
 
-export function Board({ fen, orientation, legal, lastMove, check, onMove }: Props) {
+/** Board coordinates (0..8, top-left origin) of a square's centre. */
+function centre(sq: string, orientation: Color): [number, number] {
+  const file = sq.charCodeAt(0) - 97;
+  const rank = Number(sq[1]) - 1;
+  return orientation === 'w' ? [file + 0.5, 7.5 - rank] : [7.5 - file, rank + 0.5];
+}
+
+/** An arrow as one polygon: a shaft `w` wide and a head, tip at the target square's centre. */
+function arrowPoints(a: [number, number], b: [number, number], w: number): string {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const len = Math.hypot(dx, dy);
+  const [ux, uy] = [dx / len, dy / len];
+  const [nx, ny] = [-uy, ux];
+  const head = Math.min(0.42, len * 0.45);
+  const start = 0.18;
+  const base = len - head;
+  const at = (along: number, across: number) =>
+    `${(a[0] + ux * along + nx * across).toFixed(3)},${(a[1] + uy * along + ny * across).toFixed(3)}`;
+  return [
+    at(start, w / 2),
+    at(base, w / 2),
+    at(base, w * 1.6),
+    at(len, 0),
+    at(base, -w * 1.6),
+    at(base, -w / 2),
+    at(start, -w / 2),
+  ].join(' ');
+}
+
+const ARROW_WIDTH = [0.16, 0.11, 0.09];
+
+export function Board({ fen, orientation, legal, lastMove, check, onMove, arrows = [] }: Props) {
   const board = useMemo(() => parseFen(fen), [fen]);
   const turn = fen.split(' ')[1] as Color;
   const ref = useRef<HTMLDivElement>(null);
@@ -108,7 +147,7 @@ export function Board({ fen, orientation, legal, lastMove, check, onMove }: Prop
     <div className="board-wrap">
       <div
         ref={ref}
-        className={`board${drag?.moved ? ' dragging' : ''}`}
+        className={`board${drag?.moved ? ' dragging' : ''}${legal.length === 0 ? ' still' : ''}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -142,6 +181,17 @@ export function Board({ fen, orientation, legal, lastMove, check, onMove }: Prop
             </div>
           );
         })}
+        {arrows.length > 0 && (
+          <svg className="arrows" viewBox="0 0 8 8" aria-hidden="true">
+            {[...arrows].reverse().map((a) => (
+              <polygon
+                key={`${a.rank}${a.from}${a.to}`}
+                className={`arrow rank-${a.rank}`}
+                points={arrowPoints(centre(a.from, orientation), centre(a.to, orientation), ARROW_WIDTH[a.rank] ?? 0.09)}
+              />
+            ))}
+          </svg>
+        )}
         {dragPiece && drag && (
           <img
             src={PIECES[dragPiece]}

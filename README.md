@@ -2,7 +2,9 @@
 
 A bitboard chess engine in Rust. It runs natively as a UCI engine, and in
 the browser as WebAssembly at **[chess.rohankhatua.dev](https://chess.rohankhatua.dev)**,
-where you can play it, watch it think, and check its move generator yourself.
+where you can play it, watch it think, follow live games and over-the-board
+broadcasts (the World Championship included) with its suggested lines, and
+check its move generator yourself.
 
 ## What it does
 
@@ -15,9 +17,30 @@ where you can play it, watch it think, and check its move generator yourself.
   search ordered by MVV-LVA, killer and history heuristics, null-move pruning,
   reverse futility pruning, late-move reductions, check extensions and mate
   distance pruning. It stops on a clock (checked every 2048 nodes) and plays
-  the best move of the last depth it finished.
+  the best move of the last depth it finished. MultiPV: it can report its
+  best several lines, each searched with the better root moves excluded.
 - **Evaluation.** PeSTO's tapered middlegame/endgame piece-square tables,
   blended by game phase (0 to 24).
+
+## Watch live games
+
+**Watch live** on the site follows chess as it's played, from Lichess:
+
+- **Broadcasts** of over-the-board events, relayed from the boards. While a
+  top-tier event such as the World Championship is on, **Watch live** opens
+  it; otherwise it opens Lichess TV. Any live broadcast can be picked, and a
+  round's boards switched between (`/?round=<id>&board=<id>`).
+- **Lichess TV** channels (top rated, bullet, blitz, rapid, classical), moving
+  on to the next game when one ends (`/?watch=blitz`).
+- **One game or round** by its Lichess link (`/?game=<id>`).
+
+The browser reads Lichess's public streams directly (no account, no server of
+ours in between): NDJSON for online games, and for broadcasts a PGN stream
+that resends a game each time it changes; nf3 converts its SAN moves to UCI. For every
+new position nf3 searches its three best lines on a Web Worker, draws them as
+arrows, and says whether the move then played was its first choice. You can
+step back through the game with the move list or the ← and → keys while it
+goes on.
 
 ## Correctness
 
@@ -63,8 +86,8 @@ cargo build --release
 ```
 
 It speaks `uci`, `isready`, `ucinewgame`, `position startpos|fen … moves …`,
-`go movetime|wtime|btime|winc|binc|movestogo|depth|infinite`, `stop` and
-`quit`, so it works in any UCI GUI (Cute Chess, Arena, Banksia) or behind
+`go movetime|wtime|btime|winc|binc|movestogo|depth|infinite`, `stop`,
+`setoption name MultiPV value <n>` and `quit`, so it works in any UCI GUI (Cute Chess, Arena, Banksia) or behind
 [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot). Two extras
 for the terminal: `perft <depth>` and `d` (print the FEN).
 
@@ -108,6 +131,7 @@ engine/                 Rust crate: lib (rlib + cdylib) and the `nf3` binary
 web/                    Vite + React + TypeScript, served as static assets on Cloudflare Workers
   src/engine/bridge.ts  typed wrapper over the wasm exports (used by the worker and the tests)
   src/engine/worker.ts  runs the engine in a Web Worker
+  src/live/             Lichess game (NDJSON) and broadcast (PGN) streams, and the hooks that follow them
   src/pieces/           nf3's own piece set, one SVG per piece
 ```
 
@@ -122,7 +146,8 @@ wasm32-unknown-unknown` is the whole build. It exports plain functions
 `search`, `perft`), takes strings through a fixed input buffer, returns
 hand-written JSON, and imports two functions from JavaScript: `env.now()` for
 the clock and `env.info(ptr, len)`, which streams each finished search depth
-(score, nodes, nodes/s, principal variation in UCI and SAN) to the page.
+(score, nodes, nodes/s, principal variation in UCI and SAN, and which line it
+is when `search` is asked for several) to the page.
 
 The page sends the worker the whole game (start FEN plus moves) with every
 request, so it can terminate the worker mid-search (undo, new game) and start

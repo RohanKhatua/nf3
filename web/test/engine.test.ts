@@ -48,6 +48,19 @@ describe('engine over the C ABI', () => {
     expect(infos.at(-1)?.san[0]).toBe('Ra8#');
   });
 
+  it('finds several distinct lines, best first', () => {
+    engine.setPosition(START_FEN, ['e2e4', 'e7e5']);
+    const infos: SearchInfo[] = [];
+    const result = engine.search(0, 6, (i) => infos.push(i), 3);
+    const last = infos.filter((i) => i.depth === 6);
+    expect(last.map((i) => i.line)).toEqual([1, 2, 3]);
+    expect(new Set(last.map((i) => i.pv[0])).size).toBe(3);
+    expect(last[0]?.pv[0]).toBe(result.best);
+    const cp = last.map((i) => ('cp' in i.score ? i.score.cp : 0));
+    expect(cp[0]).toBeGreaterThanOrEqual(cp[1]!);
+    expect(cp[1]).toBeGreaterThanOrEqual(cp[2]!);
+  });
+
   it('stops on time', () => {
     engine.setPosition(START_FEN, []);
     const start = performance.now();

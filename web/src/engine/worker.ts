@@ -24,7 +24,12 @@ ctx.onmessage = async ({ data: req }) => {
         break;
       case 'search': {
         engine.setPosition(req.fen, req.moves);
-        const result = engine.search(req.ms, 0, (info) => ctx.postMessage({ id: req.id, type: 'info', info }));
+        const result = engine.search(
+          req.ms,
+          req.maxDepth ?? 0,
+          (info) => ctx.postMessage({ id: req.id, type: 'info', info }),
+          req.lines ?? 1,
+        );
         ctx.postMessage({ id: req.id, type: 'search', result, state: engine.state() });
         break;
       }
@@ -35,6 +40,9 @@ ctx.onmessage = async ({ data: req }) => {
         ctx.postMessage({ id: req.id, type: 'perft', result: { nodes, ms: performance.now() - start } });
         break;
       }
+      case 'san':
+        ctx.postMessage({ id: req.id, type: 'san', ...engine.sanToUci(req.fen, req.sans) });
+        break;
       case 'new-game':
         engine.newGame();
         ctx.postMessage({ id: req.id, type: 'done' });

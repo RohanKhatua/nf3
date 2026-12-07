@@ -20,6 +20,8 @@ export interface GameState {
 export type Score = { cp: number } | { mate: number };
 export interface SearchInfo {
   depth: number;
+  /** 1 for the best line; with several lines (MultiPV), each depth reports them best first. */
+  line: number;
   /** From the point of view of the side to move. */
   score: Score;
   nodes: number;
@@ -45,8 +47,13 @@ interface Exports {
   play(len: number): number;
   undo(): number;
   state(): number;
-  search(ms: number, maxDepth: number): number;
+  search(ms: number, maxDepth: number, lines: number): number;
   perft(depth: number): number;
+}
+
+/** SAN without check marks or annotations, castling with letters: "Nf3", "O-O", "e8=Q". */
+export function normaliseSan(san: string): string {
+  return san.replace(/[+#!?]/g, '').replace(/0/g, 'O').replace(/^([a-h][18])([QRBN])$/, '$1=$2').replace(/([a-h]x[a-h][18])([QRBN])$/, '$1=$2');
 }
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -110,15 +117,34 @@ export class Engine {
     for (const m of moves) if (!this.play(m)) throw new Error(`illegal move: ${m}`);
   }
 
+  /**
+   * Plays SAN moves from `fen` and returns them in UCI. Stops at the first
+   * move that isn't legal; `error` then names it.
+   */
+  sanToUci(fen: string, sans: readonly string[]): { moves: string[]; error?: string } {
+    if (!this.loadFen(fen)) return { moves: [], error: `invalid FEN: ${fen}` };
+    const moves: string[] = [];
+    for (const san of sans) {
+      const want = normaliseSan(san);
+      const m = this.state().moves.find((x) => normaliseSan(x.san) === want);
+      if (!m || !this.play(m.uci)) return { moves, error: `illegal move ${san} after ${moves.length} moves` };
+      moves.push(m.uci);
+    }
+    return { moves };
+  }
+
   state(): GameState {
     return JSON.parse(this.output(this.ex.state())) as GameState;
   }
 
-  /** Thinks for `ms` milliseconds (0 = no limit) up to `maxDepth` (0 = no limit). */
-  search(ms: number, maxDepth = 0, onInfo?: (info: SearchInfo) => void): SearchResult {
+  /**
+   * Thinks for `ms` milliseconds (0 = no limit) up to `maxDepth` (0 = no
+   * limit), finding the best `lines` lines (1 to 8).
+   */
+  search(ms: number, maxDepth = 0, onInfo?: (info: SearchInfo) => void, lines = 1): SearchResult {
     this.onInfo = onInfo ?? null;
     try {
-      return JSON.parse(this.output(this.ex.search(ms, maxDepth))) as SearchResult;
+      return JSON.parse(this.output(this.ex.search(ms, maxDepth, lines))) as SearchResult;
     } finally {
       this.onInfo = null;
     }
