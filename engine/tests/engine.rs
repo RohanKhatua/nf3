@@ -1,7 +1,7 @@
 //! FEN, SAN, game-end rules and search.
 
 use nf3::board::move_to_uci;
-use nf3::san::to_san;
+use nf3::san::{line_to_san, to_san};
 use nf3::{Board, Limits, Searcher, Status, START_FEN};
 
 fn san(fen: &str, uci: &str) -> String {
@@ -116,9 +116,15 @@ fn best(fen: &str, depth: i32) -> (String, String, Option<i32>) {
     let mut b = Board::from_fen(fen).unwrap();
     let mut s = Searcher::new(8);
     let mut mate = None;
-    let (m, _) = s.search(&mut b, &Limits { time_ms: None, depth }, |info, _| {
-        mate = info.mate_in()
-    });
+    let (m, _) = s.search(
+        &mut b,
+        &Limits {
+            time_ms: None,
+            depth,
+            lines: 1,
+        },
+        |info, _| mate = info.mate_in(),
+    );
     (move_to_uci(m), to_san(&mut b, m), mate)
 }
 
@@ -148,6 +154,7 @@ fn defends_against_mate() {
         &Limits {
             time_ms: None,
             depth: 5,
+            lines: 1,
         },
         |_, _| {},
     );
@@ -177,9 +184,61 @@ fn respects_time_limit() {
         &Limits {
             time_ms: Some(200.0),
             depth: 64,
+            lines: 1,
         },
         |_, _| {},
     );
     assert!(m != 0);
     assert!(t.elapsed().as_millis() < 600, "took {:?}", t.elapsed());
+}
+
+fn analyse(fen: &str, depth: i32, lines: usize) -> Vec<(i32, Vec<String>)> {
+    let mut b = Board::from_fen(fen).unwrap();
+    let mut s = Searcher::new(8);
+    let mut last: Vec<(i32, i32, Vec<String>)> = Vec::new();
+    s.search(
+        &mut b,
+        &Limits {
+            time_ms: None,
+            depth,
+            lines,
+        },
+        |info, b| {
+            if info.line == 1 {
+                last.clear();
+            }
+            assert_eq!(info.line, last.len() + 1, "lines arrive in order");
+            last.push((info.depth, info.score, line_to_san(b, &info.pv)));
+        },
+    );
+    assert!(last.iter().all(|(d, _, _)| *d == last[0].0), "one depth per report");
+    last.into_iter().map(|(_, score, pv)| (score, pv)).collect()
+}
+
+#[test]
+fn multipv_gives_distinct_lines_best_first() {
+    let lines = analyse(START_FEN, 6, 3);
+    assert_eq!(lines.len(), 3);
+    let firsts: Vec<&str> = lines.iter().map(|(_, pv)| pv[0].as_str()).collect();
+    assert!(
+        firsts[0] != firsts[1] && firsts[1] != firsts[2] && firsts[0] != firsts[2],
+        "{firsts:?}"
+    );
+    assert!(lines.windows(2).all(|w| w[0].0 >= w[1].0), "sorted by score");
+}
+
+#[test]
+fn multipv_first_line_matches_single_pv_mate() {
+    // Ra8# is the only mate; the other lines must score below it.
+    let lines = analyse("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", 4, 3);
+    assert_eq!(lines[0].1[0], "Ra8#");
+    assert!(lines[1].0 < lines[0].0);
+}
+
+#[test]
+fn multipv_is_capped_by_legal_moves() {
+    // The rook on the b-file leaves Black's king one move, Ka7.
+    let lines = analyse("k7/8/8/8/8/8/8/1R5K b - - 0 1", 3, 5);
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0].1[0], "Ka7");
 }

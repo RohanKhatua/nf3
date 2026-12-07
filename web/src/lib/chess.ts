@@ -64,6 +64,16 @@ export function formatLine(sans: readonly string[], ply: number): string {
     .join(' ');
 }
 
+/** A chess clock: "3:07", or "8.4" under ten seconds. */
+export function formatClock(seconds: number): string {
+  if (seconds < 10) return Math.max(0, seconds).toFixed(1);
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
 export function formatCount(n: number): string {
   return n.toLocaleString('en-US');
 }

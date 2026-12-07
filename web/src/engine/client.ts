@@ -15,17 +15,15 @@ export class Cancelled extends Error {
 }
 
 export class EngineClient {
-  private worker!: Worker;
+  /** Started on the first request, so a disposed client can be used again (React's StrictMode remounts). */
+  private worker: Worker | null = null;
   private nextId = 1;
   private pending = new Map<number, Pending>();
 
-  constructor() {
-    this.spawn();
-  }
-
-  private spawn() {
-    this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'nf3' });
-    this.worker.onmessage = ({ data }: MessageEvent<Response>) => {
+  private spawn(): Worker {
+    const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: 'nf3' });
+    this.worker = worker;
+    worker.onmessage = ({ data }: MessageEvent<Response>) => {
       const p = this.pending.get(data.id);
       if (!p) return;
       if (data.type === 'info') {
@@ -36,7 +34,8 @@ export class EngineClient {
       if (data.type === 'error') p.reject(new Error(data.message));
       else p.resolve(data);
     };
-    this.worker.onerror = (e) => this.failAll(new Error(e.message || 'engine worker failed'));
+    worker.onerror = (e) => this.failAll(new Error(e.message || 'engine worker failed'));
+    return worker;
   }
 
   private failAll(e: Error) {
@@ -51,19 +50,19 @@ export class EngineClient {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (r: Response) => void, reject, onInfo });
-      this.worker.postMessage({ ...body, id });
+      (this.worker ?? this.spawn()).postMessage({ ...body, id });
     });
   }
 
   /** Stops whatever the engine is doing (a search can't be interrupted otherwise). */
   restart() {
-    this.worker.terminate();
-    this.failAll(new Cancelled());
-    this.spawn();
+    this.dispose();
   }
 
+  /** Stops the worker; the next request starts a new one. */
   dispose() {
-    this.worker.terminate();
+    this.worker?.terminate();
+    this.worker = null;
     this.failAll(new Cancelled());
   }
 }
