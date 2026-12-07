@@ -76,7 +76,7 @@ fn json_str_array<'a>(out: &mut String, items: impl Iterator<Item = &'a str>) {
 
 fn info_json(info: &Info, b: &mut Board) -> String {
     let mut out = String::with_capacity(256);
-    let _ = write!(out, "{{\"depth\":{},\"score\":", info.depth);
+    let _ = write!(out, "{{\"depth\":{},\"line\":{},\"score\":", info.depth, info.line);
     match info.mate_in() {
         Some(n) => {
             let _ = write!(out, "{{\"mate\":{n}}}");
@@ -217,14 +217,16 @@ pub extern "C" fn state() -> usize {
 }
 
 /// Thinks for up to `ms` milliseconds (or to `max_depth`; `ms <= 0` means no
-/// time limit). Each completed depth goes to `env.info` as JSON. The result,
+/// time limit), finding the best `lines` lines (MultiPV). Each line of each
+/// completed depth goes to `env.info` as JSON, best first. The result,
 /// `{best, san, score, depth}`, goes to the output buffer; returns its length.
 #[no_mangle]
-pub extern "C" fn search(ms: f64, max_depth: i32) -> usize {
+pub extern "C" fn search(ms: f64, max_depth: i32, lines: u32) -> usize {
     with_game(|g| {
         let limits = Limits {
             time_ms: if ms > 0.0 { Some(ms) } else { None },
             depth: if max_depth > 0 { max_depth } else { 64 },
+            lines: lines.clamp(1, 8) as usize,
         };
         let mut last = (0, 0);
         let (best, score) = g.searcher.search(&mut g.board, &limits, |i, b| {

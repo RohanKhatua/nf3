@@ -1,5 +1,6 @@
 //! Iterative-deepening PVS search with a transposition table, quiescence,
 //! null-move pruning, reverse futility pruning and late-move reductions.
+//! It can return several best lines (MultiPV) for analysis.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -31,6 +32,8 @@ pub struct Limits {
     /// Wall-clock budget in milliseconds; `None` searches to `depth`.
     pub time_ms: Option<f64>,
     pub depth: i32,
+    /// How many best lines to find (MultiPV). 1 for play; more costs time.
+    pub lines: usize,
 }
 
 impl Default for Limits {
@@ -38,13 +41,16 @@ impl Default for Limits {
         Limits {
             time_ms: None,
             depth: 64,
+            lines: 1,
         }
     }
 }
 
-/// One completed iteration.
+/// One line of a completed iteration. With several lines, each depth
+/// reports them best first, numbered from 1 in `line`.
 pub struct Info {
     pub depth: i32,
+    pub line: usize,
     /// Centipawns (or a mate score) from the side to move's point of view.
     pub score: i32,
     pub nodes: u64,
@@ -82,6 +88,9 @@ pub struct Searcher {
     stopped: bool,
     /// Set from another thread to stop the search (UCI `stop`).
     pub stop_signal: Option<Arc<AtomicBool>>,
+    /// Root moves already reported at this depth, skipped when searching for
+    /// the next line.
+    excluded: Vec<u16>,
 }
 
 impl Searcher {
@@ -108,6 +117,7 @@ impl Searcher {
             can_stop: false,
             stopped: false,
             stop_signal: None,
+            excluded: Vec::new(),
         }
     }
 
@@ -136,25 +146,47 @@ impl Searcher {
             return (0, if b.in_check() { -MATE } else { 0 });
         }
         let (mut best, mut best_score) = (root.moves[0], 0);
+        let lines = limits.lines.clamp(1, root.len);
 
         for depth in 1..=limits.depth.clamp(1, MAX_PLY as i32 - 1) {
-            let score = self.negamax(b, depth, -INF, INF, 0, false);
-            if self.stopped {
+            // Line k is the best root move after excluding lines 1..k.
+            self.excluded.clear();
+            let mut found: Vec<(i32, Vec<u16>)> = Vec::with_capacity(lines);
+            while found.len() < lines {
+                let score = self.negamax(b, depth, -INF, INF, 0, false);
+                if self.stopped || self.pv_len[0] == 0 {
+                    break;
+                }
+                let pv = self.pv[0][..self.pv_len[0]].to_vec();
+                self.excluded.push(pv[0]);
+                found.push((score, pv));
+            }
+            self.excluded.clear();
+            // A depth stopped part-way is dropped whole, so every reported
+            // line is from the same depth.
+            if self.stopped || found.is_empty() {
                 break;
             }
-            if self.pv_len[0] > 0 {
-                best = self.pv[0][0];
-            }
-            best_score = score;
+            // Search instability can leave a later line scoring higher.
+            found.sort_by_key(|(score, _)| -score);
+            best = found[0].1[0];
+            best_score = found[0].0;
             let elapsed = now_ms() - start;
-            let info = Info {
-                depth,
-                score,
-                nodes: self.nodes,
-                time_ms: elapsed,
-                pv: self.pv[0][..self.pv_len[0]].to_vec(),
-            };
-            on_info(&info, b);
+            let mut best_mate = None;
+            for (i, (score, pv)) in found.into_iter().enumerate() {
+                let info = Info {
+                    depth,
+                    line: i + 1,
+                    score,
+                    nodes: self.nodes,
+                    time_ms: elapsed,
+                    pv,
+                };
+                if i == 0 {
+                    best_mate = info.mate_in();
+                }
+                on_info(&info, b);
+            }
             // The first iteration always finishes so there is a move to play.
             self.can_stop = true;
             if let Some(t) = limits.time_ms {
@@ -164,7 +196,7 @@ impl Searcher {
                     break;
                 }
             }
-            if let Some(n) = info.mate_in() {
+            if let Some(n) = best_mate {
                 if depth > 2 * n.abs() {
                     break;
                 }
@@ -326,6 +358,9 @@ impl Searcher {
         let alpha_orig = alpha;
         for i in 0..list.len {
             let m = Self::pick(&mut list, &mut scores, i);
+            if ply == 0 && self.excluded.contains(&m) {
+                continue;
+            }
             let mover = b.mailbox[mv::from(m)] as usize;
             if !b.make(m) {
                 continue;
@@ -394,7 +429,9 @@ impl Searcher {
         } else {
             BOUND_UPPER
         };
-        if entry.key != key || depth >= entry.depth as i32 - 2 || bound == BOUND_EXACT {
+        // A root search with moves excluded didn't see the whole position.
+        let partial = ply == 0 && !self.excluded.is_empty();
+        if !partial && (entry.key != key || depth >= entry.depth as i32 - 2 || bound == BOUND_EXACT) {
             self.tt[slot] = TtEntry {
                 key,
                 mv: if best_move != 0 { best_move } else { tt_move },

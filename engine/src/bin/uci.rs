@@ -1,7 +1,8 @@
 //! UCI front end, so nf3 runs in any chess GUI or lichess-bot.
 //!
 //! Besides the standard commands it understands `perft <depth>` and `d`
-//! (print the FEN), which are handy from a terminal.
+//! (print the FEN), which are handy from a terminal. The `MultiPV` option
+//! reports several best lines, for analysis.
 
 use std::io::{self, BufRead, Write};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,15 +14,21 @@ use nf3::board::{move_to_uci, WHITE};
 use nf3::{Board, Info, Limits, Searcher};
 
 const TT_MB: usize = 64;
+const MAX_LINES: usize = 10;
 
-fn info_line(info: &Info) -> String {
+fn info_line(info: &Info, lines: usize) -> String {
     let score = match info.mate_in() {
         Some(n) => format!("mate {n}"),
         None => format!("cp {}", info.score),
     };
     let pv: Vec<String> = info.pv.iter().map(|&m| move_to_uci(m)).collect();
+    let multipv = if lines > 1 {
+        format!(" multipv {}", info.line)
+    } else {
+        String::new()
+    };
     format!(
-        "info depth {} score {} nodes {} nps {} time {} pv {}",
+        "info depth {}{multipv} score {} nodes {} nps {} time {} pv {}",
         info.depth,
         score,
         info.nodes,
@@ -49,7 +56,7 @@ fn parse_position(args: &[&str]) -> Option<Board> {
 }
 
 /// Time to spend on this move from the `go` arguments.
-fn limits(args: &[&str], side: usize) -> Limits {
+fn limits(args: &[&str], side: usize, lines: usize) -> Limits {
     let get = |name: &str| -> Option<f64> {
         args.iter()
             .position(|&a| a == name)
@@ -75,7 +82,18 @@ fn limits(args: &[&str], side: usize) -> Limits {
     } else {
         Some(1000.0)
     };
-    Limits { time_ms, depth }
+    Limits { time_ms, depth, lines }
+}
+
+/// `setoption name MultiPV value <n>`: the new line count, if that's what it sets.
+fn multipv_option(args: &[&str]) -> Option<usize> {
+    let name = args.iter().position(|&a| a == "name")?;
+    let value = args.iter().position(|&a| a == "value")?;
+    if !args[name + 1..value].join(" ").eq_ignore_ascii_case("multipv") {
+        return None;
+    }
+    let n: usize = args.get(value + 1)?.parse().ok()?;
+    Some(n.clamp(1, MAX_LINES))
 }
 
 struct Running {
@@ -87,6 +105,7 @@ fn main() {
     let mut board = Board::startpos();
     let mut searcher = Some(Searcher::new(TT_MB));
     let mut running: Option<Running> = None;
+    let mut lines = 1;
     let stdin = io::stdin();
 
     // Waits for a running search and takes the searcher back.
@@ -107,9 +126,14 @@ fn main() {
             "uci" => {
                 println!("id name nf3 {}", env!("CARGO_PKG_VERSION"));
                 println!("id author Rohan Khatua");
+                println!("option name MultiPV type spin default 1 min 1 max {MAX_LINES}");
                 println!("uciok");
             }
             "isready" => println!("readyok"),
+            "setoption" => match multipv_option(&args[1..]) {
+                Some(n) => lines = n,
+                None => println!("info string unknown option: {line}"),
+            },
             "ucinewgame" => {
                 finish(&mut running, &mut searcher, true);
                 board = Board::startpos();
@@ -129,11 +153,11 @@ fn main() {
                 let mut s = searcher.take().expect("searcher");
                 let stop = Arc::new(AtomicBool::new(false));
                 s.stop_signal = Some(stop.clone());
-                let lim = limits(&args[1..], board.side);
+                let lim = limits(&args[1..], board.side, lines);
                 let mut b = board.clone();
                 let handle = std::thread::spawn(move || {
                     let (best, _) = s.search(&mut b, &lim, |info, _| {
-                        println!("{}", info_line(info));
+                        println!("{}", info_line(info, lim.lines));
                         let _ = io::stdout().flush();
                     });
                     println!("bestmove {}", if best == 0 { "0000".into() } else { move_to_uci(best) });
