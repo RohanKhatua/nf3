@@ -2,19 +2,34 @@ import { useEffect, useState } from 'react';
 import { sourceFromQuery, sourceQuery, type Source } from './live/source';
 import knight from './pieces/wN.svg';
 import { Play } from './views/Play';
+import { Train } from './views/Train';
 import { Watch } from './views/Watch';
 
-// The page is chosen by the query string: nothing to play nf3, anything in
-// live/source.ts to watch a game.
-type Route = { page: 'play' } | { page: 'watch'; source: Source };
+// The page is chosen by the query string: nothing to play nf3, `?train` (with
+// `=<course>&line=<line>`) for the trainer, anything in live/source.ts to
+// watch a game.
+type Route = { page: 'play' } | { page: 'train'; course?: string; line?: string } | { page: 'watch'; source: Source };
 
 function routeFrom(search: string): Route {
+  const q = new URLSearchParams(search);
+  if (q.has('train')) return { page: 'train', course: q.get('train') || undefined, line: q.get('line') || undefined };
   const source = sourceFromQuery(search);
   return source ? { page: 'watch', source } : { page: 'play' };
 }
 
 function hrefFor(route: Route): string {
-  return route.page === 'play' ? '/' : `/${sourceQuery(route.source)}`;
+  switch (route.page) {
+    case 'play':
+      return '/';
+    case 'train': {
+      const q = new URLSearchParams();
+      q.set('train', route.course ?? '');
+      if (route.line) q.set('line', route.line);
+      return `/?${q.toString().replace(/^train=(&|$)/, 'train$1')}`;
+    }
+    case 'watch':
+      return `/${sourceQuery(route.source)}`;
+  }
 }
 
 export default function App() {
@@ -60,6 +75,7 @@ export default function App() {
         </a>
         <nav>
           {link({ page: 'play' }, 'Play', route.page === 'play')}
+          {link({ page: 'train' }, 'Train', route.page === 'train')}
           {link(watchHome, 'Watch live', route.page === 'watch')}
           <a href="https://github.com/RohanKhatua/nf3">Source</a>
           <a className="wide-only" href="https://rohankhatua.dev">
@@ -68,9 +84,15 @@ export default function App() {
         </nav>
       </header>
 
-      {route.page === 'play' ? (
-        <Play />
-      ) : (
+      {route.page === 'play' && <Play />}
+      {route.page === 'train' && (
+        <Train
+          courseId={route.course}
+          lineId={route.line}
+          onSelect={(course, line) => go({ page: 'train', course, line }, true)}
+        />
+      )}
+      {route.page === 'watch' && (
         <Watch source={route.source} onSource={(source, replace) => go({ page: 'watch', source }, replace)} />
       )}
 

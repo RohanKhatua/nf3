@@ -794,3 +794,46 @@ a.btn:hover {
     max-width: var(--board-size);
   }
 }
+
+/* Trainer */
+.note {
+  margin-top: 10px;
+  max-width: 680px;
+  border-left: 3px solid var(--ink);
+  padding: 2px 0 2px 12px;
+  font-size: 0.9375rem;
+}
+.recall {
+  display: inline-block;
+  margin-left: 12px;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  padding: 0 8px;
+  border: 1px solid var(--ink);
+  vertical-align: 1px;
+}
+.recall.low {
+  background: var(--ink);
+  color: var(--paper);
+}
+.events button:not(.on) .event-round.due {
+  color: var(--ink);
+  font-weight: 700;
+}
+.lines-list {
+  max-height: 340px;
+}
+.plan summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+.plan summary h2 {
+  display: inline;
+}
+.plan ol {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}
