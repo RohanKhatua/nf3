@@ -42,6 +42,31 @@ arrows, and says whether the move then played was its first choice. You can
 step back through the game with the move list or the ← and → keys while it
 goes on.
 
+## Train
+
+**Train** (`/?train`) is an opening and endgame trainer built on the same
+engine:
+
+- **Three opening courses**: the Accelerated Dragon as Black (with the
+  Maroczy Bind, Rossolimo, 3.Bc4, 3.Nc3, Grand Prix, Closed, Alapin and
+  Smith-Morra), 1.d4 Nf6 2.c4 e6 3.Nf3 as White against the Indian defences
+  (plus the King's Indian, Grünfeld, Old Indian and 1…e6), and the Queen's
+  Gambit Declined with a 2…c5 / …Qb6 plan against the London as Black. Each
+  line has a short comment at its key moves.
+- **Learn** shows your move as an arrow; **Drill** asks for it from memory,
+  with an optional recall clock (10 or 5 seconds a move). A line played
+  without a mistake comes back after 1, 3, 7, 14 and then 30 days; a mistake
+  sends it back to the start. **Next line to practise** picks what's due.
+- **Play on against nf3** from wherever a line ends, to practise the
+  middlegame plans.
+- **Endgames**: mate with queen or rook, win king-and-pawn endings
+  (opposition, the spare pawn move), and two stalemate traps, all against nf3
+  defending. Only a mate counts.
+
+Progress is kept in the browser (localStorage). `src/train/repertoire.ts`
+holds the lines as PGN-style text; the tests play every one through the
+engine.
+
 ## Correctness
 
 Perft counts every legal move sequence to a fixed depth; a single wrong rule
@@ -132,6 +157,7 @@ web/                    Vite + React + TypeScript, served as static assets on Cl
   src/engine/bridge.ts  typed wrapper over the wasm exports (used by the worker and the tests)
   src/engine/worker.ts  runs the engine in a Web Worker
   src/live/             Lichess game (NDJSON) and broadcast (PGN) streams, and the hooks that follow them
+  src/train/            the trainer's courses (repertoire.ts) and spaced repetition (progress.ts)
   src/pieces/           nf3's own piece set, one SVG per piece
 ```
 
