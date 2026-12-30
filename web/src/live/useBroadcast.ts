@@ -7,13 +7,13 @@ import {
   BroadcastError,
   lichessLink,
   pgnGameId,
+  pgnPlayer,
   pgnResult,
   roundInfo,
   streamRound,
   type PgnGame,
   type RoundInfo,
 } from './broadcast';
-import type { Player } from './lichess';
 import type { BroadcastSource } from './source';
 import { initialLive, type LiveGame } from './useLiveGame';
 
@@ -133,15 +133,6 @@ function useUci(client: EngineClient, fen: string | null, sans: readonly string[
   return result;
 }
 
-function playerFrom(headers: Record<string, string>, side: 'White' | 'Black', fallback?: Player): Player {
-  const elo = Number(headers[`${side}Elo`]);
-  return {
-    name: headers[side] ?? fallback?.name ?? '?',
-    title: headers[`${side}Title`] ?? fallback?.title,
-    rating: Number.isFinite(elo) && elo > 0 ? elo : fallback?.rating,
-  };
-}
-
 export function useBroadcast(source: BroadcastSource | null, client: EngineClient) {
   const { info, games, error } = useRound(source?.round ?? null);
 
@@ -177,8 +168,8 @@ export function useBroadcast(source: BroadcastSource | null, client: EngineClien
       phase: converted?.error ? 'error' : result ? 'ended' : 'live',
       game: {
         id: chosen,
-        white: playerFrom(pgn.headers, 'White', fromInfo?.white),
-        black: playerFrom(pgn.headers, 'Black', fromInfo?.black),
+        white: pgnPlayer(pgn.headers, 'White', fromInfo?.white),
+        black: pgnPlayer(pgn.headers, 'Black', fromInfo?.black),
         variant: 'standard',
         event: [info?.tour ?? pgn.headers.Event, info?.round].filter(Boolean).join(', '),
         url: lichessLink(pgn.headers.GameURL) ?? lichessLink(info?.url),

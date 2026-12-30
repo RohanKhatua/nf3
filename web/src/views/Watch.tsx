@@ -3,36 +3,17 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Board, type Arrow } from '../components/Board';
 import { LinesPanel, type Verdict } from '../components/LinesPanel';
 import { MoveList } from '../components/MoveList';
-import type { Color, GameState } from '../engine/bridge';
-import { Cancelled, EngineClient } from '../engine/client';
-import { fromPositionKey, positionKey, useAnalysis } from '../engine/useAnalysis';
-import { formatClock, formatLine, formatScore, whiteScore } from '../lib/chess';
+import { PlayerBar } from '../components/PlayerBar';
+import type { Color } from '../engine/bridge';
+import { EngineClient } from '../engine/client';
+import { positionKey, useAnalysis } from '../engine/useAnalysis';
+import { useGameState } from '../engine/useGameState';
+import { formatLine, formatScore, whiteScore } from '../lib/chess';
 import { featuredBroadcast, liveBroadcasts, type BroadcastSummary } from '../live/broadcast';
-import { gameUrl, resultText, TV_CHANNELS, type Player } from '../live/lichess';
+import { gameUrl, resultText, TV_CHANNELS } from '../live/lichess';
 import { sourceFromLink, type Source } from '../live/source';
 import { useBroadcast } from '../live/useBroadcast';
 import { useLiveGame } from '../live/useLiveGame';
-
-/** The position after `moves`, from the rules engine. */
-function useGameState(client: EngineClient, fen: string | null, moves: readonly string[]) {
-  const [result, setResult] = useState<{ key: string; state: GameState | null; error?: string } | null>(null);
-  const key = fen === null ? null : positionKey(fen, moves);
-  useEffect(() => {
-    if (key === null) return;
-    let live = true;
-    client
-      .request<'state'>({ type: 'state', ...fromPositionKey(key) })
-      .then((res) => live && setResult({ key, state: res.state }))
-      .catch((e) => {
-        if (live && !(e instanceof Cancelled)) setResult({ key, state: null, error: String(e) });
-      });
-    return () => {
-      live = false;
-    };
-  }, [key, client]);
-  // Keep showing the last position until the next one is ready, so the board doesn't blink.
-  return result;
-}
 
 /** performance.now(), refreshed while `on`. */
 function useNow(on: boolean): number {
@@ -43,30 +24,6 @@ function useNow(on: boolean): number {
     return () => clearInterval(t);
   }, [on]);
   return now;
-}
-
-function PlayerBar({
-  player,
-  color,
-  seconds,
-  running,
-}: {
-  player?: Player;
-  color: Color;
-  seconds?: number;
-  running: boolean;
-}) {
-  return (
-    <div className={`player${running ? ' to-move' : ''}`}>
-      <span className={`swatch ${color}`} aria-label={color === 'w' ? 'White' : 'Black'} />
-      <span className="player-name">
-        {player?.title && <span className="title">{player.title}</span>}
-        {player?.name ?? '…'}
-        {player?.rating !== undefined && <span className="muted"> {player.rating}</span>}
-      </span>
-      {seconds !== undefined && <span className="clock">{formatClock(seconds)}</span>}
-    </div>
-  );
 }
 
 /** Live broadcasts, fetched once; null while loading, [] if there are none or Lichess can't be reached. */

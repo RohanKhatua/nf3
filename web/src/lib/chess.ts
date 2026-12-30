@@ -38,17 +38,31 @@ export function formatScore(score: Score): string {
   return `${pawns > 0 ? '+' : pawns < 0 ? '−' : ''}${Math.abs(pawns).toFixed(2)}`;
 }
 
-/** How much of the eval bar is White's, 0..100. Logistic in centipawns. */
-export function whiteShare(score: Score): number {
-  if ('mate' in score) return score.mate > 0 ? 100 : 0;
-  const winProbability = 1 / (1 + Math.exp(-score.cp / 250));
-  return Math.round(Math.min(97, Math.max(3, winProbability * 100)) * 10) / 10;
+/** Chance of winning at a score, 0..1. Logistic in centipawns. */
+export function winChance(score: Score): number {
+  if ('mate' in score) return score.mate > 0 ? 1 : 0;
+  return 1 / (1 + Math.exp(-score.cp / 250));
 }
 
-/** "1. e4 e5 2. Nf3" style move pairs, starting at White. */
-export function movePairs(sans: readonly string[]): { n: number; white?: string; black?: string }[] {
+/** How much of the eval bar is White's, 0..100. */
+export function whiteShare(score: Score): number {
+  const chance = winChance(score) * 100;
+  if ('mate' in score) return chance;
+  return Math.round(Math.min(97, Math.max(3, chance)) * 10) / 10;
+}
+
+/** Half-moves played before the position in a FEN, by its move number and side to move. */
+export function firstPly(fen: string): number {
+  const fields = fen.split(' ');
+  return (Math.max(1, Number(fields[5]) || 1) - 1) * 2 + (fields[1] === 'b' ? 1 : 0);
+}
+
+/** "1. e4 e5 2. Nf3" style move pairs; `first` is the half-moves played before the first of them. */
+export function movePairs(sans: readonly string[], first = 0): { n: number; white?: string; black?: string }[] {
   const pairs: { n: number; white?: string; black?: string }[] = [];
-  for (let i = 0; i < sans.length; i += 2) pairs.push({ n: i / 2 + 1, white: sans[i], black: sans[i + 1] });
+  let n = Math.floor(first / 2) + 1;
+  // When Black starts, the first pair has no White move.
+  for (let i = first % 2 === 0 ? 0 : -1; i < sans.length; i += 2) pairs.push({ n: n++, white: sans[i], black: sans[i + 1] });
   return pairs;
 }
 

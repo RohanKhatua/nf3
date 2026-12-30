@@ -222,6 +222,16 @@ export function parsePgn(pgn: string): PgnGame {
   return { headers, sans, clocks, result };
 }
 
+/** A player from a game's headers. */
+export function pgnPlayer(headers: Record<string, string>, side: 'White' | 'Black', fallback?: Player): Player {
+  const elo = Number(headers[`${side}Elo`]);
+  return {
+    name: headers[side] ?? fallback?.name ?? '?',
+    title: headers[`${side}Title`] ?? fallback?.title,
+    rating: Number.isFinite(elo) && elo > 0 ? elo : fallback?.rating,
+  };
+}
+
 /** A PGN result as the result nf3 shows; null while the game is on. */
 export function pgnResult(result: string): Result | null {
   switch (result) {

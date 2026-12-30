@@ -148,6 +148,11 @@ export function Play() {
             nf3 searches with alpha-beta and a transposition table, compiled to WebAssembly and running on your device.
             Nothing is sent to a server.
           </p>
+          <p className="muted small rating">
+            <strong>Rated about 2500</strong> against other chess engines, running natively at 10 seconds a game plus 0.1
+            a move. It's slower in a browser, and engine ratings aren't comparable with Lichess, Chess.com or FIDE ones.{' '}
+            <a href="https://github.com/RohanKhatua/nf3#how-strong-is-it">How it was measured</a>.
+          </p>
         </div>
         {state ? (
           <Board
