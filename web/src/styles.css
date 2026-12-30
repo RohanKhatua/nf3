@@ -890,6 +890,19 @@ textarea.input {
 .stepper {
   margin-top: 12px;
 }
+/* Only graded moves have a note, so its space is kept: nothing below moves when stepping. */
+.review-verdict {
+  min-height: 124px;
+}
+@media (min-width: 960px) {
+  .review-verdict {
+    min-height: 102px;
+  }
+  .reviewing {
+    /* As for .watching, plus the buttons and the note. */
+    --board-size: min(680px, max(360px, calc(100svh - 400px)));
+  }
+}
 
 .progress {
   appearance: none;

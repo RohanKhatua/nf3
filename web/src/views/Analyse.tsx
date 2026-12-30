@@ -344,7 +344,7 @@ function Review({
 
   return (
     <main className="layout">
-      <div className="play watching">
+      <div className="play watching reviewing">
         <h1 className="watch-title">
           {game.white.name} – {game.black.name}
         </h1>
@@ -365,17 +365,6 @@ function Review({
           </div>
         )}
         <PlayerBar player={playerOf(orientation)} color={orientation} />
-        <p className="status" role="status">
-          {label(ply)}
-          {judgement
-            ? `: ${judgement.label.toLowerCase()}, ${judgement.before} → ${judgement.after}`
-            : evals[ply] && ` (${evals[ply].text})`}
-        </p>
-        {judgement && judgement.line.length > 0 && (
-          <p className="note">
-            nf3 preferred <strong>{formatLine(judgement.line, first + ply - 1)}</strong>
-          </p>
-        )}
         <div className="actions stepper">
           <button type="button" className="btn" disabled={ply === 0} onClick={() => setPly(ply - 1)} aria-label="Previous move">
             ←
@@ -389,6 +378,19 @@ function Review({
           <button type="button" className="btn" onClick={() => setOrientation(top)}>
             Flip board
           </button>
+        </div>
+        <div className="review-verdict">
+          <p className="status" role="status">
+            {label(ply)}
+            {judgement
+              ? `: ${judgement.label.toLowerCase()}, ${judgement.before} → ${judgement.after}`
+              : evals[ply] && ` (${evals[ply].text})`}
+          </p>
+          {judgement && judgement.line.length > 0 && (
+            <p className="note">
+              nf3 preferred <strong>{formatLine(judgement.line, first + ply - 1)}</strong>
+            </p>
+          )}
         </div>
         {about && <p className="muted small about">{about}</p>}
       </div>
