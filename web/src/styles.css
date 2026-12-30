@@ -523,6 +523,7 @@ button:focus-visible {
 @media (max-width: 520px) {
   .top nav {
     gap: 14px;
+    white-space: nowrap;
   }
   .wide-only {
     display: none;
@@ -836,4 +837,194 @@ a.btn:hover {
   padding-left: 1.2em;
   display: grid;
   gap: 6px;
+}
+
+/* Analysing a finished game */
+.import {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  max-width: 680px;
+}
+.import .intro {
+  margin-bottom: 0;
+}
+.import.dropping {
+  outline: 2px dashed var(--ink);
+  outline-offset: 12px;
+}
+textarea.input {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.btn.file:focus-within {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.btn.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.drop-hint {
+  align-self: center;
+}
+@media (hover: none) {
+  .drop-hint {
+    display: none;
+  }
+}
+.found {
+  max-height: 420px;
+  overflow-y: auto;
+}
+.stepper {
+  margin-top: 12px;
+}
+
+.progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 4px;
+  border: 0;
+  background: var(--rule);
+}
+.progress::-webkit-progress-bar {
+  background: var(--rule);
+}
+.progress::-webkit-progress-value {
+  background: var(--ink);
+}
+.progress::-moz-progress-bar {
+  background: var(--ink);
+}
+
+.graph {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.graph-frame {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+.graph-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  font-size: 0.6875rem;
+  line-height: 1;
+  color: var(--graphite);
+}
+.graph-plot {
+  position: relative;
+  height: 120px;
+  cursor: pointer;
+}
+.graph-plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.graph-plot line,
+.graph-plot polyline {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.graph-area {
+  fill: var(--ink);
+  opacity: 0.1;
+}
+.graph-line {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.graph-mid {
+  stroke: var(--rule);
+}
+.graph-now {
+  stroke: var(--link);
+  stroke-width: 2;
+}
+.graph-hover {
+  stroke: var(--graphite);
+}
+.graph-dot {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 2px var(--paper);
+  background: var(--paper);
+  pointer-events: none;
+}
+.graph-dot.b {
+  background: var(--ink);
+}
+.graph-tip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  padding: 2px 8px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+.graph-tip.left {
+  transform: translateX(-100%);
+}
+
+.tally {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+.tally th,
+.tally td {
+  padding: 6px 0;
+  text-align: right;
+  font-weight: 400;
+}
+.tally tr > :first-child {
+  text-align: left;
+}
+.tally thead th {
+  color: var(--graphite);
+  font-size: 0.75rem;
+}
+.tally tbody tr {
+  border-top: 1px solid var(--rule);
+}
+.tally tbody th {
+  font-weight: 600;
+}
+.tally tbody td {
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.tally .swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+.tally .swatch.b {
+  background: var(--ink);
 }

@@ -1,6 +1,6 @@
 # Analyse Imported Games Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** An Analyse page that imports finished games and grades every move with nf3.
 
@@ -30,8 +30,8 @@
 
 **Produces:** `splitPgnFile(text): string[]`; `readGames(text): PgnGame[]`; `prepare(pgn, toUci): ImportedGame` (throws `ImportError`); `fetchLichessGame(id, signal)`, `fetchLichessUser(name, signal)`, both `Promise<PgnGame[]>`; `firstPly(fen): number`; `movePairs(sans, first = 0)`.
 
-- [ ] Tests: the Review Focus inputs above; several games, one without a result; a `[` line inside a comment; an illegal move reported as `4… Nf6`; a variant refused; a username 404 told apart from an account Lichess won't list.
-- [ ] Run and see them fail; implement; run and see them pass; commit.
+- [x] Tests: the Review Focus inputs above; several games, one without a result; a `[` line inside a comment; an illegal move reported as `4… Nf6`; a variant refused; a username 404 told apart from an account Lichess won't list.
+- [x] Run and see them fail; implement; run and see them pass; commit.
 
 ### Task 2: Grading and storage
 
@@ -39,8 +39,8 @@
 
 **Produces:** `PositionEval { win, text, best?, line, depth }` (White's view); `evaluateGame(game, evals, search, onEval)`; `gradeMoves(game, evals): (Judgement | null)[]`; `loadGames()`, `saveGames(games)`, `withGame(games, game)`.
 
-- [ ] Tests: thresholds; a pawn lost at +9 not graded; first choice not graded; Scholar's mate against the real engine grades Black's losing move a blunder; forced positions; terminal positions; resuming part-done evals; 20-game limit; corrupt storage.
-- [ ] Run and see them fail; implement; run and see them pass; commit.
+- [x] Tests: thresholds; a pawn lost at +9 not graded; first choice not graded; Scholar's mate against the real engine grades Black's losing move a blunder; forced positions; terminal positions; resuming part-done evals; 20-game limit; corrupt storage.
+- [x] Run and see them fail; implement; run and see them pass; commit.
 
 ### Task 3: The page
 
@@ -48,6 +48,6 @@
 
 **Produces:** route `/?analyse` (import) and `/?analyse=<id>` (a saved game).
 
-- [ ] Build it; lint, type-check, all tests, production build.
-- [ ] Drive it in Chromium: paste, file, link, several games, bad PGN, username refusal, graph click, Next mistake, reload, phone width.
-- [ ] Update the README; commit.
+- [x] Build it; lint, type-check, all tests, production build.
+- [x] Drive it in Chromium: paste, file, link, several games, bad PGN, username refusal, graph click, Next mistake, reload, phone width.
+- [x] Update the README; commit.

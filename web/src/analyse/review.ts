@@ -131,3 +131,10 @@ export function gradeMoves({ startFen, moves }: Moves, evals: readonly (Position
     };
   });
 }
+
+/** Moves played up to and including the next bad move after `ply`, going round to the first; null if there are none. */
+export function nextMistake(judged: readonly (Judgement | null)[], ply: number): number | null {
+  const later = judged.findIndex((j, i) => j && i >= ply);
+  const i = later >= 0 ? later : judged.findIndex((j) => j);
+  return i < 0 ? null : i + 1;
+}

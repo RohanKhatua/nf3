@@ -1,8 +1,8 @@
 // Importing games and grading their moves, against the real engine.
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { fetchLichessGame, fetchLichessUser, prepare, readGames, type ImportedGame } from '../src/analyse/import.ts';
-import { evaluateGame, gradeMoves, type PositionEval, type Search } from '../src/analyse/review.ts';
+import { fetchLichessGame, fetchLichessUser, prepare, readGames, readInput, type ImportedGame } from '../src/analyse/import.ts';
+import { evaluateGame, gradeMoves, nextMistake, type PositionEval, type Search } from '../src/analyse/review.ts';
 import { loadGames, saveGames, withGame } from '../src/analyse/store.ts';
 import { Engine, START_FEN, type SearchInfo } from '../src/engine/bridge.ts';
 import { firstPly, formatLine, movePairs } from '../src/lib/chess.ts';
@@ -44,6 +44,16 @@ describe('reading PGN files', () => {
   });
 });
 
+describe('what was pasted', () => {
+  it('is a Lichess game, a PGN, or a link nf3 cannot open', () => {
+    expect(readInput(' https://lichess.org/q7ZvsdUF/black#12 ')).toEqual({ kind: 'lichess', id: 'q7ZvsdUF' });
+    expect(readInput('1. e4 e5')).toEqual({ kind: 'pgn', text: '1. e4 e5' });
+    expect(readInput('[Site "https://lichess.org/q7ZvsdUF"]\n\n1. e4')).toMatchObject({ kind: 'pgn' });
+    expect(() => readInput('https://www.chess.com/game/live/123')).toThrow('PGN');
+    expect(() => readInput('  ')).toThrow('Paste');
+  });
+});
+
 describe('preparing a game', () => {
   it('keeps the players, result and moves', async () => {
     const g = await load(`[White "Ann"]\n[Black "Bob"]\n[WhiteElo "1500"]\n[Site "https://evil.example/x"]\n\n${SCHOLARS}`);
@@ -64,7 +74,7 @@ describe('preparing a game', () => {
   });
 
   it('refuses variants, empty games and bad starting positions', async () => {
-    await expect(load('[Variant "Crazyhouse"]\n\n1. e4 *')).rejects.toThrow('Crazyhouse');
+    await expect(load('[Variant "Crazyhouse"]\n\n1. e4 *')).rejects.toThrow('variant is Crazyhouse');
     await expect(load('[White "A"]\n\n*')).rejects.toThrow('no moves');
     await expect(load('[FEN "nonsense"]\n\n1. e4 *')).rejects.toThrow('starting position');
   });
@@ -188,6 +198,15 @@ describe('grading', () => {
 
   it('waits until both positions are evaluated', () => {
     expect(gradeMoves({ startFen: START_FEN, moves: ['e2e4'] }, [null, at(0.1)])).toEqual([null]);
+  });
+});
+
+describe('next mistake', () => {
+  it('is the next bad move after the one shown, then the first again', () => {
+    const bad = {} as NonNullable<ReturnType<typeof gradeMoves>[number]>;
+    const judged = [null, bad, null, bad, null];
+    expect([0, 1, 2, 3, 4, 5].map((ply) => nextMistake(judged, ply))).toEqual([2, 2, 4, 4, 2, 2]);
+    expect(nextMistake([null, null], 0)).toBeNull();
   });
 });
 

@@ -2,7 +2,7 @@
 
 A bitboard chess engine in Rust. It runs natively as a UCI engine, and in
 the browser as WebAssembly at **[chess.rohankhatua.dev](https://chess.rohankhatua.dev)**,
-where you can play it, watch it think, follow live games and over-the-board
+where you can play it, watch it think, go over your own games, follow live games and over-the-board
 broadcasts (the World Championship included) with its suggested lines, and
 check its move generator yourself.
 
@@ -41,6 +41,27 @@ new position nf3 searches its three best lines on a Web Worker, draws them as
 arrows, and says whether the move then played was its first choice. You can
 step back through the game with the move list or the ← and → keys while it
 goes on.
+
+## Analyse your games
+
+**Analyse** (`/?analyse`) goes over a finished game and shows where it was won
+and lost:
+
+- **Import** a PGN (pasted, chosen or dropped as a file), a Lichess game link,
+  or a Lichess player's recent games by username. A file with several games
+  lists them to choose from. Standard chess only.
+- **Every position** is searched for half a second, from the last move back so
+  the hash table already knows what follows. You can browse meanwhile, and a
+  half-finished analysis carries on after a reload.
+- **Moves are graded by winning chance lost**, not pawns: 5 points is an
+  inaccuracy, 10 a mistake, 15 a blunder (Lichess's thresholds). The graph,
+  the move list and **Next mistake** all jump to them, and each shows the line
+  nf3 preferred. These are nf3's opinions at half a second a move, so trust it
+  on blunders more than on fine points.
+
+The last 20 games and their analysis are kept in the browser (localStorage).
+Lichess documents the username lookup as public but may refuse it; the page
+then says so, and links and PGN still work.
 
 ## Train
 
@@ -157,6 +178,7 @@ web/                    Vite + React + TypeScript, served as static assets on Cl
   src/engine/bridge.ts  typed wrapper over the wasm exports (used by the worker and the tests)
   src/engine/worker.ts  runs the engine in a Web Worker
   src/live/             Lichess game (NDJSON) and broadcast (PGN) streams, and the hooks that follow them
+  src/analyse/          importing games (import.ts), evaluating and grading them (review.ts), saved games (store.ts)
   src/train/            the trainer's courses (repertoire.ts) and spaced repetition (progress.ts)
   src/pieces/           nf3's own piece set, one SVG per piece
 ```

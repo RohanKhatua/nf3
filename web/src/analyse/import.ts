@@ -2,7 +2,7 @@
 import { START_FEN } from '../engine/bridge';
 import { firstPly, formatLine } from '../lib/chess';
 import { lichessLink, parsePgn, pgnPlayer, type PgnGame } from '../live/broadcast';
-import type { Player } from '../live/lichess';
+import { parseGameRef, type Player } from '../live/lichess';
 import type { PositionEval } from './review';
 
 export interface ImportedGame {
@@ -62,6 +62,18 @@ export function splitPgnFile(text: string): string[] {
 
 export const readGames = (text: string): PgnGame[] => splitPgnFile(text).map(parsePgn);
 
+/** What was pasted: a Lichess game (link or ID) or PGN. Throws ImportError for nothing, or a link to anywhere else. */
+export function readInput(input: string): { kind: 'lichess'; id: string } | { kind: 'pgn'; text: string } {
+  const text = input.trim();
+  if (!text) throw new ImportError('Paste a PGN or a Lichess game link first.');
+  const id = parseGameRef(text);
+  if (id) return { kind: 'lichess', id };
+  if (/^(https?:\/\/|www\.|lichess\.org|chess\.com)\S*$/i.test(text)) {
+    throw new ImportError('nf3 can only open links to Lichess games. For any other game, paste its PGN.');
+  }
+  return { kind: 'pgn', text };
+}
+
 /** 53-bit string hash (cyrb53), in base 36. */
 function hash(s: string): string {
   let a = 0xdeadbeef;
@@ -86,7 +98,7 @@ export async function prepare(pgn: PgnGame, toUci: ToUci): Promise<ImportedGame>
   const { headers } = pgn;
   const variant = known(headers.Variant);
   if (variant && !/^(standard|chess|normal|from position)$/i.test(variant)) {
-    throw new ImportError(`This is a ${variant} game; nf3 only knows standard chess.`);
+    throw new ImportError(`This game's variant is ${variant}; nf3 only knows standard chess.`);
   }
   const sans = pgn.sans.map((s) => s.replace(/[!?]+$/, ''));
   if (sans.length === 0) throw new ImportError('This game has no moves to analyse.');
