@@ -116,6 +116,12 @@ p {
 .intro p {
   max-width: 60ch;
 }
+.intro .rating {
+  margin-top: 8px;
+}
+.rating strong {
+  color: var(--ink);
+}
 
 /* Board */
 .board-wrap {

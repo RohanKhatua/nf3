@@ -110,7 +110,32 @@ pieces), every draw rule, mate in one and two, and the time limit. The site's
 
 ## How strong is it
 
-No rating yet: it hasn't played a rated pool, so there's no Elo to quote.
+**About 2490 Elo** (95% interval 2430 to 2560) on the scale of computer chess
+rating lists, from 200 games at 10 s + 0.1 s a move on one core of a 2.1 GHz
+Xeon:
+
+| Opponent | Its rating | Won | Drawn | Lost | Score |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stockfish 16, `UCI_Elo` 2000 | 2000 | 34 | 0 | 6 | 85.0% |
+| Stockfish 16, `UCI_Elo` 2200 | 2200 | 49 | 1 | 10 | 82.5% |
+| Stockfish 16, `UCI_Elo` 2400 | 2400 | 34 | 5 | 21 | 60.8% |
+| Fruit 2.1 | 2695 | 11 | 9 | 20 | 38.8% |
+
+The rating is the one that best explains all 200 results; the interval comes
+from resampling the opening pairs. Openings were 8 random half-moves that
+Stockfish scored within 0.6 pawns, each played twice with colours swapped; no
+books, 64 MB hash. nf3 lost no games on time or to illegal moves.
+
+Read it as an estimate:
+
+- The interval covers luck only, not errors in the opponents' ratings. Those
+  were set at other time controls, and Fruit's is a
+  [CCRL 40/15 figure quoted on TalkChess](https://talkchess.com/viewtopic.php?p=858790).
+  Against the Stockfish levels alone the estimate is 2450.
+- It depends on speed: 100 games at 3 s + 0.03 s gave 2350 (2280 to 2410). The
+  browser build searches at a bit over half the native speed.
+- It isn't comparable with Lichess, Chess.com or FIDE ratings.
+
 Measured speed, on an Apple M3:
 
 | | Native (release) | Browser (WebAssembly, Chromium) |
