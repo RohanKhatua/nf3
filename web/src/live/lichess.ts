@@ -69,7 +69,7 @@ const ONGOING = new Set(['created', 'started']);
 export function parseGameRef(input: string): string | null {
   const s = input.trim();
   const m =
-    /^(?:https?:\/\/)?(?:[a-z]+\.)?lichess\.org\/([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:[/?#].*)?$/.exec(s) ??
+    /^(?:https?:\/\/)?(?:[a-z]+\.)?lichess\.org\/(?:game\/)?([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:[/?#].*)?$/.exec(s) ??
     /^([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?$/.exec(s);
   return m ? m[1]! : null;
 }
